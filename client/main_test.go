@@ -169,4 +169,9 @@ func TestCapturePortAndSanitizeProxy(t *testing.T) {
 	if picked == busyPort || picked <= 0 {
 		t.Fatalf("expected picked port != %d, got %d (port=%s)", busyPort, picked, strconv.Itoa(picked))
 	}
+
+	filtered, changed := filterTongjiBypass([]string{"*.tongji.edu.cn", "10.*", "localhost", "*.edu.cn", "192.168.*"})
+	if !changed || len(filtered) != 3 || filtered[0] != "10.*" || filtered[1] != "localhost" || filtered[2] != "192.168.*" {
+		t.Fatalf("unexpected filtered bypass list: changed=%v filtered=%v", changed, filtered)
+	}
 }

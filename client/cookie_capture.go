@@ -35,15 +35,46 @@ type TokenPayload struct {
 }
 
 type proxySnapshot struct {
-	HTTPEnabled  bool
-	HTTPServer   string
-	HTTPPort     string
-	HTTPSEnabled bool
-	HTTPSServer  string
-	HTTPSPort    string
-	SOCKSEnabled bool
-	SOCKSServer  string
-	SOCKSPort    string
+	HTTPEnabled      bool
+	HTTPServer       string
+	HTTPPort         string
+	HTTPSEnabled     bool
+	HTTPSServer      string
+	HTTPSPort        string
+	SOCKSEnabled     bool
+	SOCKSServer      string
+	SOCKSPort        string
+	BypassDomains    []string
+	HasBypassDomains bool
+	ProxyOverride    string
+	HasProxyOverride bool
+}
+
+func isTongjiBypassRule(rule string) bool {
+	r := strings.ToLower(strings.TrimSpace(rule))
+	if r == "" {
+		return false
+	}
+	return strings.Contains(r, "tongji.edu.cn") ||
+		r == "*.edu.cn" || r == ".edu.cn" || r == "*edu.cn" || r == "edu.cn" ||
+		r == "*.cn" || r == ".cn" || r == "*cn"
+}
+
+func filterTongjiBypass(domains []string) ([]string, bool) {
+	out := make([]string, 0, len(domains))
+	changed := false
+	for _, d := range domains {
+		s := strings.TrimSpace(d)
+		if s == "" {
+			continue
+		}
+		if isTongjiBypassRule(s) {
+			changed = true
+			continue
+		}
+		out = append(out, s)
+	}
+	return out, changed
 }
 
 func findMitmdump(projDir string) string {

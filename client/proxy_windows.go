@@ -76,19 +76,27 @@ func getSystemProxy(_ string) proxySnapshot {
 
 	en, _, _ := k.GetIntegerValue("ProxyEnable")
 	srv, _, _ := k.GetStringValue("ProxyServer")
+	ovr, _, ovrErr := k.GetStringValue("ProxyOverride")
 	return proxySnapshot{
-		HTTPEnabled: en != 0,
-		HTTPServer:  srv,
+		HTTPEnabled:      en != 0,
+		HTTPServer:       srv,
+		ProxyOverride:    ovr,
+		HasProxyOverride: ovrErr == nil,
 	}
 }
 
 func setSystemProxy(_ string, host string, port int) error {
-	k, _, err := registry.CreateKey(registry.CURRENT_USER, inetSettingsPath, registry.SET_VALUE)
+	k, _, err := registry.CreateKey(registry.CURRENT_USER, inetSettingsPath, registry.QUERY_VALUE|registry.SET_VALUE)
 	if err != nil {
 		return err
 	}
 	defer k.Close()
 
+	if ovr, _, ovrErr := k.GetStringValue("ProxyOverride"); ovrErr == nil && ovr != "" {
+		if filtered, changed := filterTongjiBypass(strings.Split(ovr, ";")); changed {
+			_ = k.SetStringValue("ProxyOverride", strings.Join(filtered, ";"))
+		}
+	}
 	if err := k.SetDWordValue("ProxyEnable", 1); err != nil {
 		return err
 	}
@@ -113,6 +121,9 @@ func restoreSystemProxy(_ string, snap proxySnapshot) {
 	}
 	if snap.HTTPServer != "" {
 		_ = k.SetStringValue("ProxyServer", snap.HTTPServer)
+	}
+	if snap.HasProxyOverride {
+		_ = k.SetStringValue("ProxyOverride", snap.ProxyOverride)
 	}
 	notifyWinINetProxyChanged()
 }
